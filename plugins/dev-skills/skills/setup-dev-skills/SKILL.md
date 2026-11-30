@@ -30,7 +30,7 @@ Read whatever exists; assume nothing:
 - `docs/dev-skills/`: do earlier output files exist? If so this is a re-run.
 - `docs/dev-skills/release.md`, and the files a Release would touch: a version file (such as `package.json`, `pyproject.toml`, `Cargo.toml` or a plugin manifest) and a `CHANGELOG.md`.
 - `docs/dev-skills/boundaries.md`: does the Boundary record exist, and which values has it filled in?
-- `REVIEW.md` and `CODE_STANDARD.md` at the repo root: does each exist? This skill writes neither; it lists an existing one in the docs index and names it in the report, and `setup-code-standard` builds both (step 6).
+- `REVIEW.md` and `CODE_STANDARD.md` at the repo root: does each exist? This skill writes neither; it lists an existing one in the docs index and names it in the report, and `setup-code-standard` builds both; step 6 offers it.
 - `docs/dev-skills/index.md`: the docs index, if one exists, and the other docs it should list (`REVIEW.md`, `CODE_STANDARD.md`, `CONTRIBUTING.md` at the root, in `docs/` or in `.github/`, `docs/dev-skills/out-of-scope/`, README files).
 - The repo's labels (the **List labels** operation of the tracker doc, or of the seed `issue-tracker-github.md` where the repo has no tracker doc yet).
 - Monorepo signals: a `pnpm-workspace.yaml`, a `workspaces` field in `package.json`, or a populated `packages/*` with its own `src/`. Their absence means single-context, which is almost every repo.

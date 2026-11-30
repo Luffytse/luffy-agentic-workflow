@@ -90,8 +90,9 @@ adversarial brief is then the one written without --ordered. It is read only whe
 fixed at standard and deep) and ignored by every other kind and level.
 Round values come from git: the diff command, commit list and head. From the repo it reads, when present, REVIEW.md
 (the meaning of Important, the Skip list, the Always check lines, each `- **<Bug class>** (files: `glob`; from ...): ...`, `(files: all)` for every diff),
-docs/dev-skills/boundaries.md (the Boundary record) and docs/dev-skills/index.md (the docs index); each absent one
-falls back to the skill's default.
+docs/dev-skills/boundaries.md (the Boundary record), docs/dev-skills/index.md (the docs index) and CODE_STANDARD.md
+at the repo root; each absent one falls back to the skill's default. CODE_STANDARD.md is added to the standards brief once,
+listed in --standards or not, and the smell baseline is left out where it exists.
 
 Every brief sentence is cut out of the skill's brief files (FINDERS.md, DEEP.md, SKILL.md here; the review-record and
 docs-index skills beside this one) when the script runs; none is copied into it. A section it cannot find stops it
