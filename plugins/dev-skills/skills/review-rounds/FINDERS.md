@@ -21,10 +21,10 @@ The standards, spec and later-Round Finders also get the spec, the earlier Findi
 
 ## Standards Finder (regular tier)
 
-Add the standards files, and:
+Add the standards files (`CODE_STANDARD.md` among them when the repo has one at its root), and:
 
 - the `REVIEW.md` Always check lines for the files this diff touches (each line's `(files: ...)` globs; `(files: all)` applies to every diff), with the Always-check meaning from `review-record` (load it by name); with none, drop (c);
-- the **smell baseline** below, only when the diff changes code; otherwise drop (b);
+- the **smell baseline** below, only when the diff changes code and the repo has no `CODE_STANDARD.md` at its root, where the repo's written rules stand in its place; otherwise drop (b);
 - the **docs index drift** check, only when the repo has `docs/dev-skills/index.md`; otherwise drop (d).
 
 Brief: "Report (a) every place the diff breaks a documented standard, citing the file and rule; (b) any baseline smell, named, with the hunk quoted; (c) every Always check line the diff breaks, as one Finding whose Bug class is the one the line names, then list every line given with `clear` or its Finding's title; (d) any docs index drift. A documented standard overrides the baseline."

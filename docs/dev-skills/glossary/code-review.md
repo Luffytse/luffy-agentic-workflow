@@ -43,10 +43,10 @@ One turn of questions a skill (`grilling`, `triage`) puts to the user: a big que
 _Avoid_: Round (for a batch of questions)
 
 **REVIEW.md**:
-A short file at a repo's root telling reviewers what Important means there, what to skip, what to always check (the **Always check** lines, each a Bug class earlier reviews caught) and optionally its own Review levels. The line form is `review-record`'s.
+A short file at a repo's root telling reviewers what Important means there, what to skip, what to always check (the **Always check** lines, each a Bug class earlier reviews caught) and optionally its own Review levels. Its Skip list and Always check lines start from the default review lines and grow with the repo. The line form is `review-record`'s.
 
 **Finder**:
-A reviewer agent that looks for problems and reports candidate Findings, as a Markdown report in the **Report format** (Findings, then any notes under one `## Notes` heading), written to the file its brief names; a report off that format goes to the Verifier with a note, and the Finder is asked again only when its report is missing or empty. Its kinds are the **standards Finder** and **spec Finder** (from Upstream), the **adversarial Finder**, the premium **security Finder**, the **later-Round Finder** and a Ticket check's one **Ticket-check Finder**, the last two doing the standards and spec work in one and reporting each earlier open Finding as fixed or still open; which run at each level and Round is `review-rounds`'.
+A reviewer agent that looks for problems and reports candidate Findings, as a Markdown report in the **Report format** (Findings, then any notes under one `## Notes` heading), written to the file its brief names; a report off that format goes to the Verifier with a note, and the Finder is asked again only when its report is missing or empty. Its kinds are the **standards Finder** (it judges by the repo's written rules, its `CODE_STANDARD.md` among them, and by the smell baseline only where the repo has no such page) and **spec Finder** (both from Upstream), the **adversarial Finder**, the premium **security Finder**, the **later-Round Finder** and a Ticket check's one **Ticket-check Finder**, the last two doing the standards and spec work in one and reporting each earlier open Finding as fixed or still open; which run at each level and Round is `review-rounds`'.
 _Avoid_: reviewer (too broad), scanner
 
 **Ordered changes list**:

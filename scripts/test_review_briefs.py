@@ -1616,6 +1616,102 @@ class FixedPoint(Base):
         self.assertRegex((s.out / "verifier.md").read_text(), r"(?i)fixed point")
 
 
+class CodeStandardPage(Base):
+    """CODE_STANDARD.md at the repo root is a standards file and replaces the smell baseline; with none, nothing changes."""
+    PAGE = "PLANTED-CODE-STANDARD: one name per concept.\n"
+
+    def with_page(self, s, listed=False):
+        s.write("CODE_STANDARD.md", self.PAGE)
+        if listed:
+            s.write_at(s.standards, "CLAUDE.md\nCODE_STANDARD.md\n")
+
+    def kinds(self, s):
+        """Run each brief kind that carries the standards work; yield (label, brief text) after each run."""
+        git(s.repo, "switch", "-q", "-c", "ticket-1")
+        s.write("src/ticket.py", "x = 1\n")
+        git(s.repo, "add", "-A")
+        git(s.repo, "commit", "-q", "-m", "ticket work")
+        last = git(s.repo, "rev-parse", "HEAD~1").strip()
+        std = ["--spec", s.spec, "--standards", s.standards]
+        for label, name, args in (
+                ("round1", "finder-standards.md", ("round1", "--level", "quick", "--base", "main", *std)),
+                ("ticket", "finder-ticket.md", ("ticket", "--base", "feature", "--head", "ticket-1", *std)),
+                ("later", "finder-later.md", ("later", "--level", "standard", "--base", last, "--round", 2, *std)),
+                ("fixed", "finder-standards.md", ("fixed", "--level", "quick", "--base", "main", *std))):
+            self.ok(run_cmd(s, *args))
+            yield label, s.brief(name)
+
+    def test_the_page_is_a_standards_file_and_the_smell_baseline_is_left_out_in_every_kind(self):
+        s = self.scratch()
+        self.with_page(s)
+        for label, t in self.kinds(s):
+            with self.subTest(kind=label):
+                self.assertEqual(t.count("PLANTED-CODE-STANDARD"), 1)
+                files = t.split("## Standards files", 1)[1].split("## Always check lines", 1)[0]
+                self.assertIn("PLANTED-CODE-STANDARD", files)
+                self.assertNotIn(SMELL, t)
+                self.assertNotIn("Fowler", t)
+
+    def test_the_baseline_smell_item_is_dropped_from_the_brief_where_the_page_exists(self):
+        items = lambda text: dict(re.findall(r"\(([a-d])\) ([^;]*?)(?:;|\.(?: |$))", text))
+        s = self.scratch()
+        self.with_page(s)
+        self.ok(s.run("quick"))
+        self.assertNotIn(items(STANDARDS_BRIEF)["b"], s.brief("finder-standards.md"))
+
+    def test_the_page_is_there_for_a_diff_that_changes_no_code_too(self):
+        s = self.scratch(change="docs")
+        self.with_page(s)
+        self.ok(s.run("quick"))
+        self.assertEqual(s.brief("finder-standards.md").count("PLANTED-CODE-STANDARD"), 1)
+
+    def test_the_page_appears_once_when_the_threads_list_also_names_it(self):
+        s = self.scratch()
+        self.with_page(s, listed=True)
+        for label, t in self.kinds(s):
+            with self.subTest(kind=label):
+                self.assertEqual(t.count("PLANTED-CODE-STANDARD"), 1)
+
+    def test_a_list_naming_the_page_with_a_leading_dot_slash_still_shows_it_once(self):
+        s = self.scratch()
+        self.with_page(s)
+        s.write_at(s.standards, "CLAUDE.md\n./CODE_STANDARD.md\n")
+        self.ok(s.run("quick"))
+        self.assertEqual(s.brief("finder-standards.md").count("PLANTED-CODE-STANDARD"), 1)
+
+    def test_without_the_page_each_brief_keeps_the_baseline_and_the_listed_files(self):
+        s = self.scratch()
+        for label, t in self.kinds(s):
+            with self.subTest(kind=label):
+                self.assertIn(SMELL, t)
+                self.assertIn("PLANTED-STANDARD", t)
+                self.assertNotIn("`CODE_STANDARD.md`:", t)
+
+    def test_the_page_changes_the_standards_brief_only_by_the_page_in_and_the_baseline_out(self):
+        s = self.scratch()
+        self.ok(s.run("quick"))
+        before = s.brief("finder-standards.md")
+        self.with_page(s)
+        self.ok(s.run("quick"))
+        after = s.brief("finder-standards.md")
+        entry = "`CODE_STANDARD.md`:\n\n```\n%s```" % self.PAGE
+        self.assertIn(entry, after)
+        self.assertEqual(after.replace("\n\n" + entry, "").replace(
+            "(b) any baseline smell, named, with the hunk quoted; ", ""), before.replace("\n\n" + SMELL, "").replace(
+            "(b) any baseline smell, named, with the hunk quoted; ", ""))
+
+    def test_the_adversarial_and_security_briefs_do_not_change_with_the_page(self):
+        s = self.scratch()
+        self.ok(s.run("deep"))
+        before = {n: s.brief(n) for n in ("finder-adversarial.md", "finder-security.md", "finder-spec.md")}
+        self.with_page(s)
+        self.ok(s.run("deep"))
+        for name, text in before.items():
+            with self.subTest(file=name):
+                self.assertEqual(s.brief(name), text)
+                self.assertNotIn("PLANTED-CODE-STANDARD", s.brief(name))
+
+
 class Cli(Base):
     def test_verify_for_defaults_to_round_1_and_unknown_kinds_are_usage_errors(self):
         s = self.scratch()
