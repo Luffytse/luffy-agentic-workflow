@@ -8,7 +8,7 @@ Setup wrote this page from a default, and it is this repo's own from then on. A 
 
 Built from the default of 2026-11-30.
 
-The check command: not set yet. CI runs `scripts/check-plugin.sh`, `scripts/run-tests.sh` and `claude plugin validate .` today; none of them holds a **(check)** line of the scripts part. The first checks Ticket writes the one command here.
+The check command: not set yet. CI runs `scripts/check-plugin.sh`, `scripts/run-tests.sh` and `claude plugin validate .` today; none of them holds a **(check)** line of the scripts part. The first checks Ticket writes the one command here. Until then a reviewer holds every **(check)** line as it holds every other line, except the two of "Skill files" that `scripts/check-plugin.sh` holds today: the name equals its folder, and the skill file size.
 
 ## Code explains itself
 

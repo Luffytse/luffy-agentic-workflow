@@ -14,10 +14,10 @@ A check is a program that holds a **(check)** line of the code standard (`CODE_S
 
 - **Comments:** any comment in a script that is not one of the three allowed forms or a script's one purpose line. The shebang, the first line of a Python module docstring and a check's one-line `# <name>: <description>` header in `scripts/check-plugin.sh` pass; template scripts are not checked. The message names the fix: rename it, extract a named function, or add a type or a test.
 - **Names and types:** a one-letter name other than `_`, a magic number, a Python function whose parameters or return carry no type, and any error of the type checker.
-- **Size:** a function over 50 lines and a file over 500.
+- **Size:** a function or a file over the code standard's size line.
 - **Modules:** a test that imports a script, and a script that imports anything but the standard library or imports another script of this repo.
 - **Secrets:** a secret in the change.
-- **Skill frontmatter:** a `name` off the form the code standard gives, a `description` outside 1 to 1,024 characters, and a frontmatter key not on the code standard's list. A name that differs from its folder and a skill file over the size limit are caught today by `skill-name-matches-folder` and `skill-file-size`.
+- **Skill frontmatter:** a `name` off the form the code standard gives, a `description` outside the length the code standard gives, and a frontmatter key not on the code standard's list. A name that differs from its folder and a skill file over the size limit are caught today by `skill-name-matches-folder` and `skill-file-size`.
 - **Skill triggers:** no model is run. Each skill has a list of its own phrases, kept beside the check. Each phrase ranks its own skill's description first against every other description, and no two descriptions nearly collide. A skill's list also holds phrases that belong to another, named skill, and that owner ranks first for each of them. The check fails on any phrase that ranks a skill other than its owner first. Until it is built, the `REVIEW.md` line "skill descriptions do not collide" holds the rule.
 
 ## Checks around the code
