@@ -4,7 +4,7 @@ Workers run as **threads** of a claude.ai Claude Code project, this reference's 
 
 ## Detect
 
-Read the tool list first: the project coordinator has no shell, so it cannot read environment variables.
+Read the tool list first: a shell is not a signal, because the coordinator holds one (Bash, with no repository in it; runtime-reported, 2026-11-14) and so does a thread.
 
 - **Coordinator:** `mcp__hearthbot__start_thread` is among your tools (runtime-reported). Source: [how a project is organized](https://code.claude.com/docs/en/claude-projects#how-a-project-is-organized)
 - **A thread (a worker, never the coordinator):** `mcp__hearthbot__message_coordinator` is among your tools and `start_thread` is not; the session-details call (`get_session`, no id) names the coordinator's session as `parent_session_id` (runtime-reported). Source: [how a project is organized](https://code.claude.com/docs/en/claude-projects#how-a-project-is-organized)
@@ -24,15 +24,19 @@ The coordinator relies on these and does not rebuild them in tracker records:
 - **Sandbox between turns.** A cloud thread's sandbox pauses between turns; if it cannot resume, the thread continues from a fresh clone and uncommitted changes are lost, so workers push work in progress. Source: [limitations](https://code.claude.com/docs/en/claude-projects#limitations)
 - **Usage limits.** A thread at the plan's limit retries on its own and continues when it resets; one a scheduled task started stops with a limit error instead. Source: [a thread hit the usage limit](https://code.claude.com/docs/en/claude-projects#a-thread-hit-the-usage-limit)
 
-The coordinator itself holds no tool to set a timer or to stop a thread (no `send_later`, `create_trigger`, `archive_session` or `interrupt_session`; runtime-reported). Its threads hold them, so the check-in and the stop below go through threads.
+**The coordinator's own tools** (runtime-reported, 2026-11-14, from two coordinator sessions): it holds `send_later`, `get_session`, `archive_session`, `interrupt_session`, `list_sessions`, `list_triggers`, `get_trigger` and `delete_trigger`; it does not hold `create_trigger`. Its remote tools dropped and reconnected twice within one session, so each method below keeps its through-a-thread form as the fallback, and the coordinator reads which tools it holds at run time rather than from this list.
+
+**The coordinator has no GitHub access** (runtime-reported, 2026-11-14): no GitHub tool, loaded or deferred; `gh auth status` reports an invalid `GH_TOKEN`; `gh api repos/<owner>/<repo>` returns 403 "GitHub access to this repository is not enabled for this session. Use add_repo to request access"; it holds no `add_repo` or `list_repos`. Tracker reads and records therefore go through threads, which hold the GitHub tools.
 
 ## What the environment refuses a thread
 
-A thread hands any of these over once, as the build and merge skills say; none is a rule violation by the thread. All three are runtime-reported (no doc page lists them):
+A thread hands any of these over once, as the build and merge skills say; none is a rule violation by the thread. All are runtime-reported (no doc page lists them):
 
 - **One designated branch, no force push.** A cloud thread has one designated branch, and a force push is refused, so it cannot restart that branch from main. After its pull request is squash-merged it cannot make a new branch off main for a post-merge bug Ticket or the retro's check, so a fresh thread builds those.
 - **Auto mode may refuse a self-merge the Boundary record allows.** The merge call is denied as "Merge Without Review" until the user says to merge it.
 - **No pushes under `.github/workflows/`.** A cloud thread holds no `workflow` scope: `git push` says "without `workflow` scope" and the GitHub tools say "Insufficient scope". The user pushes such a file.
+- **No deleting a remote branch** (seen 2026-11-07, 2026-11-26 and 2026-11-30). `git push origin --delete <branch>` and `git push origin :refs/heads/<branch>` fail with "send-pack: unexpected disconnect while reading sideband packet", the REST ref DELETE is refused, and no GitHub tool deletes a branch. A step that makes a throwaway branch names the branch to the user to delete, or hands the delete to a session on the user's machine.
+- **No review request from the pull request's author** (seen 2026-11-26 and 2026-11-30). A cloud thread's pull requests carry the requester's login, and `update_pull_request` with `reviewers` fails with "Review cannot be requested from pull request author": a thread whose pull requests carry the requester's login skips the request and says so in one line. `update_pull_request` takes no assignee; the issue-update call (`issue_write`, method `update`, `assignees`) on the pull request's number sets it without error (seen 2026-11-30).
 
 ## What an approval does not carry to a device session
 
@@ -62,7 +66,7 @@ Source: [send work and read results](https://code.claude.com/docs/en/claude-proj
 
 ### Read a worker's state
 
-`list_threads`, reading **every page** until it returns no next cursor: a state filter applies page by page, so one page can miss a thread. `list_threads` can lag about a minute behind a thread's end, so a thread that just ended may be missing from it: read `get_session` on its session, or wait and list again. `get_session` gives the session status (running, idle, archived) and status bucket (runtime-reported). A coordinator may not hold `get_session` (a project coordinator has been seen without it): it then relies on `list_threads` and, for a finer or fresher reading, asks a thread to read `get_session` for it. A thread reads it. Running and idle are not ended. Tracker comments and the thread's last message are never the state.
+`list_threads`, reading **every page** until it returns no next cursor: a state filter applies page by page, so one page can miss a thread. `list_threads` can lag about a minute behind a thread's end, so a thread that just ended may be missing from it: read `get_session` on its session, or wait and list again. `get_session` gives the session status (running, idle, archived) and status bucket (runtime-reported). The coordinator holds `get_session` (runtime-reported, 2026-11-14), but its remote tools can drop mid-session: when `get_session` is missing or fails, it relies on `list_threads` and, for a finer or fresher reading, asks a thread to read `get_session` for it. Running and idle are not ended. Tracker comments and the thread's last message are never the state.
 Source: [see what needs you](https://code.claude.com/docs/en/claude-projects#see-what-needs-you-in-overview), [work with sessions](https://code.claude.com/docs/en/claude-code-on-the-web#work-with-sessions)
 
 ### Notice a worker ended or failed
@@ -73,7 +77,7 @@ Source: [how a project is organized](https://code.claude.com/docs/en/claude-proj
 ### Stop a worker and read the stop back
 
 1. Ask the thread (`message_thread`) to push its work and stop itself; read its state back.
-2. If it does not answer, start a short **stop thread** briefed with the hung thread's session: it archives that session (`archive_session`), reads it back with `get_session` (archived is ended), reports both readings and ends. One thread archiving another's session is runtime-reported. The coordinator then reads the record again itself.
+2. If it does not answer, the coordinator may archive the session itself (it holds `archive_session`, 2026-11-14); when its remote tools are down, or the archive does not read back, start a short **stop thread** briefed with the hung thread's session: it archives that session (`archive_session`), reads it back with `get_session` (archived is ended), reports both readings and ends. One thread archiving another's session is runtime-reported. The coordinator then reads the record again itself.
 
 The user's **Stop** only interrupts the current turn and leaves the thread resumable; `interrupt_session` is the same. An archived session accepts no message. An archive can be undone by unarchiving, so it is a stop only while no one undoes it.
 Source: [archive sessions](https://code.claude.com/docs/en/claude-code-on-the-web#archive-sessions), [errors when sending to a cloud session](https://code.claude.com/docs/en/claude-code-on-the-web#errors-when-sending-to-a-cloud-session), [open a thread when you need control](https://code.claude.com/docs/en/claude-projects#open-a-thread-when-you-need-control)
