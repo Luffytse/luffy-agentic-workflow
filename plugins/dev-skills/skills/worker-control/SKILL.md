@@ -10,7 +10,7 @@ A coordinator runs its workers through the tool it runs in (its **Harness**): th
 
 ## 1. Detect how workers run here
 
-Read what the runtime itself reports: first the names of the tools you hold (a coordinator may have no shell), then the session-details record where you can read it, then a shell's environment where one exists, as a second signal only. Never decide from memory, the project's instructions or the tracker.
+Read what the runtime itself reports: first the names of the tools you hold (a shell is no signal: coordinators and threads both hold one), then the session-details record where you can read it, then a shell's environment where one exists, as a second signal only. Never decide from memory, the project's instructions or the tracker.
 
 | Tools you hold (first match wins) | Way workers run | Reference |
 |---|---|---|
