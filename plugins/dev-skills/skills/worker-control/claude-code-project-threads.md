@@ -34,6 +34,13 @@ A thread hands any of these over once, as the build and merge skills say; none i
 - **Auto mode may refuse a self-merge the Boundary record allows.** The merge call is denied as "Merge Without Review" until the user says to merge it.
 - **No pushes under `.github/workflows/`.** A cloud thread holds no `workflow` scope: `git push` says "without `workflow` scope" and the GitHub tools say "Insufficient scope". The user pushes such a file.
 
+## What an approval does not carry to a device session
+
+Both are runtime-reported (no doc page lists them). A thread that has the person's approval on a decision card, or relayed by another Claude, finds them at run time:
+
+- **A card tap does not start a device session.** Starting one (`start_remote_control`) and listing devices refuse a message the person did not write ("must point at a message a person wrote"): a decision-card tap and a message relayed by the coordinator both fail. A message the person typed in the thread starts it. When the next step starts a device session, ask for a short typed message as the action (or word the card's question so that a typed answer is what the person gives), and do the work that does not need the device meanwhile.
+- **A device session's permission check does not see the thread's approval.** It judges each command alone, so a destructive command the person approved on a card or through a relay can still be refused. Give the person the exact commands to run themselves instead of routing the step through the device session.
+
 ## The coordinator's instructions
 
 - **Size limit.** The project instructions are sent to each new thread and to the coordinator, up to 16,000 characters. Source: [give a project standing context](https://code.claude.com/docs/en/claude-projects#give-a-project-standing-context)
