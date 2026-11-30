@@ -49,6 +49,9 @@ A short file at a repo's root telling reviewers what Important means there, what
 A reviewer agent that looks for problems and reports candidate Findings, as a Markdown report in the **Report format** (Findings, then any notes under one `## Notes` heading), written to the file its brief names; a report off that format goes to the Verifier with a note, and the Finder is asked again only when its report is missing or empty. Its kinds are the **standards Finder** and **spec Finder** (from Upstream), the **adversarial Finder**, the premium **security Finder**, the **later-Round Finder** and a Ticket check's one **Ticket-check Finder**, the last two doing the standards and spec work in one and reporting each earlier open Finding as fixed or still open; which run at each level and Round is `review-rounds`'.
 _Avoid_: reviewer (too broad), scanner
 
+**Ordered changes list**:
+A short list, written by the thread running a review from the spec, of what the spec orders removed or changed in behaviour that exists before the change, one fact per line and at most ten lines. It is given to the adversarial Finder only, so that Finder can tell an ordered change from a regression; it is written only when there is a spec that orders such a change. Owned by `review-rounds` (ADR 0003).
+
 **Brief script**:
 `review_briefs.py`, in the `review-rounds` folder: it writes each Round's Finder and Verifier briefs, one complete Markdown file per agent, cut from the skill's brief files, and its `verify` checks each Finder's report against the **Report format**, passing an off-format report to the Verifier as written with a note and a warning, and stopping only for a missing or empty one. How the briefs are handed out, or built by hand when it cannot run, is `review-rounds`'.
 _Avoid_: brief builder

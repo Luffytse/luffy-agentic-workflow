@@ -52,7 +52,7 @@ Read this first, then open only the docs whose line fits your work. Specs and ti
 
 ## Code review
 
-- [Code review glossary](glossary/code-review.md): CI, Review, Round, Review level, Finder, Verifier, Finding and Severity. Read when working on the review skills or how skill changes are tested.
+- [Code review glossary](glossary/code-review.md): CI, Review, Round, Review level, Finder, Ordered changes list, Verifier, Finding and Severity. Read when working on the review skills or how skill changes are tested.
 - [REVIEW.md](../../REVIEW.md): this repo's review rules: what Important means, what to skip, the Always check lines and the Review levels. Read when reviewing a change or adding an Always check line.
 - [ADR 0003](adr/0003-code-review-runs-find-verify-rank-in-rounds.md): Round 0, Review levels, Find, Verify and Rank in at most 3 Rounds, and the review stopping for a person only at a boundary crossing. Read when working on `agentic-review`, `review-rounds`, `review-record`, `retro` or `pr`.
 

@@ -58,9 +58,11 @@ Brief: "Report (a) what the spec asked for that is missing or partial; (b) behav
 
 ## Adversarial Finder (cheap tier, Standard and Deep)
 
-One Finder on the angle that fits the change best; with nothing standing out, **bugs and edge cases**. It gets only what every Finder gets, with no standards files and no Always check lines.
+One Finder on the angle that fits the change best; with nothing standing out, **bugs and edge cases**. It gets what every Finder gets and, when the thread wrote one, the **Ordered changes list** (see [SKILL.md](SKILL.md)), under the sentence below. It never gets the spec, earlier Findings, design answers, standards files or Always check lines, and no other Finder gets the list.
 
 Brief: "You are an adversarial reviewer on one angle: <angle>. Assume the change is wrong somewhere on this angle and hunt for it. Unchanged lines inside a function the diff touches are in scope, and so are calls into unchanged code where the angle leads."
+
+Ordered changes brief: "The change does these on purpose. A listed item is not a Finding by itself. Hunt for what each one breaks and what still relies on it."
 
 Angles:
 

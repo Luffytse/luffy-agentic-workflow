@@ -4,21 +4,21 @@
 Usage:
   review_briefs.py round1 --level quick|standard|deep --base <ref> --out <dir>
                    [--head <ref>] [--repo <dir>] [--spec <file>] [--standards <file>] [--earlier <file>]
-                   [--design <file>] [--angle <name>]
+                   [--design <file>] [--angle <name>] [--ordered <file>]
   review_briefs.py ticket --base <spec branch> --head <ticket branch> --out <dir> [the same options, no --level]
   review_briefs.py fixed  --level quick|standard|deep --base <fixed point> --out <dir> [the same options as round1]
   review_briefs.py later  --level quick|standard|deep --round 2|3 --base <last Round's head> --out <dir>
                    [--head <ref>] [--repo <dir>] [--spec <file>] [--standards <file>] [--earlier <file>] [--design <file>]
   review_briefs.py verify [--for round1|later|ticket|fixed] [--round 2|3] [--level ...] --base <ref> --out <dir>
                    [--reports <dir>] [--head <ref>] [--repo <dir>] [--spec <file>] [--earlier <file>] [--design <file>]
-                   [--standards <file>] [--angle <name>] [--fixes-confirmed]
+                   [--standards <file>] [--angle <name>] [--ordered <file>] [--fixes-confirmed]
   review_briefs.py disputes --level quick|standard|deep --round 2|3 --base <last Round's head> --out <dir>
                    --disputes <file> [--head <ref>] [--repo <dir>] [--spec <file>] [--standards <file>]
-                   [--earlier <file>] [--design <file>] [--angle <name>]
+                   [--earlier <file>] [--design <file>] [--angle <name>] [--ordered <file>]
 
 verify and disputes take every option the Round's own kind takes, so the thread passes the Round's arguments again
 unchanged; an option they do not use is accepted and ignored (disputes uses --level, --round, --base, --head, --repo,
---out and --disputes; verify ignores --standards and --angle).
+--out and --disputes; verify ignores --standards, --angle and --ordered).
 
 One subcommand per kind of Round; --base is the ref the Round's diff starts from. round1 writes the briefs for Round 1
 of a review at the level Round 0 picked: the standards and spec Finders at quick; plus the adversarial Finder at
@@ -83,7 +83,11 @@ report, as each Finder brief names its file.
 
 Inputs the thread passes, all files: --spec (the spec's text), --standards (a list of standards files, one path per
 line, relative to --repo), --earlier (the earlier open Findings with their disputes), --design (the design answers),
-and --angle, a name from the adversarial angle list in FINDERS.md (default: the first, "Bugs and edge cases").
+--angle, a name from the adversarial angle list in FINDERS.md (default: the first, "Bugs and edge cases"), and
+--ordered, the Ordered changes list the thread wrote (SKILL.md): the adversarial brief gets it under the Ordered changes
+brief of FINDERS.md, on whatever angle, and no other brief does; a blank file means no list, and the
+adversarial brief is then the one written without --ordered. It is read only where an adversarial Finder runs (round1 and
+fixed at standard and deep) and ignored by every other kind and level.
 Round values come from git: the diff command, commit list and head. From the repo it reads, when present, REVIEW.md
 (the meaning of Important, the Skip list, the Always check lines, each `- **<Bug class>** (files: `glob`; from ...): ...`, `(files: all)` for every diff),
 docs/dev-skills/boundaries.md (the Boundary record) and docs/dev-skills/index.md (the docs index); each absent one
@@ -234,6 +238,7 @@ class Rules:
                        re.finditer(r"^- \*\*(.+?)\*\*: (.*)$", adv.split("Angles:", 1)[1], re.M)]
         if not self.angles:
             raise MissingSection("Adversarial Finder angle list")
+        self.ordered_brief = quoted(adv, "Ordered changes brief", "Ordered changes brief")
         self.security_brief = quoted(section(deep, "## Security Finder", "Security Finder"), "Brief",
                                      "Security Finder brief")
         m = re.search(r"Without it, (\*\*Important\*\* means.*)$", skill, re.M)
@@ -483,6 +488,9 @@ def build_round1(rules, a):
             if rel:
                 standards.append((rel, read_text_file(repo / rel, "standards file")))
     angle = angle_text(rules, a.angle)  # validated at every level, written in only where an adversarial Finder runs
+    ordered = read_text_file(a.ordered, "Ordered changes list") if getattr(a, "ordered", None) else None
+    ordered = ordered.strip() if ordered and ordered.strip() else None  # a blank file is no list
+    ordered_part = ("## Ordered changes\n\n%s\n\n%s" % (rules.ordered_brief, ordered)) if ordered else None
 
     boundary, has_index, always = rv.boundary, rv.has_index, rv.always
     has_code = any(is_code(p) for p in changed)
@@ -551,7 +559,9 @@ def build_round1(rules, a):
         files["finder-spec.md"] = ("spec", brief("Spec Finder brief", rules.spec_brief, spec_part,
                                                   finder="spec"))
     if "adversarial" in roles:
-        files["finder-adversarial.md"] = ("adversarial", brief("Adversarial Finder brief", angle, finder="adversarial"))
+        files["finder-adversarial.md"] = ("adversarial", brief("Adversarial Finder brief", angle,
+                                                                   *([ordered_part] if ordered_part else []),
+                                                                   finder="adversarial"))
     if "security" in roles:
         sec = "The spec:\n\n%s" % (fence(spec) if spec else "None available.")
         files["finder-security.md"] = ("security", brief("Security Finder brief", rules.security_brief,
@@ -810,6 +820,7 @@ def finder_inputs(sp):
     sp.add_argument("--earlier", help="a file of the earlier open Findings with their disputes")
     sp.add_argument("--design", help="a file of the design answers")
     sp.add_argument("--angle", default=None, help="the adversarial angle's name; the valid names are in the skill's angle list")
+    sp.add_argument("--ordered", help="a file of the Ordered changes list, one line per change; goes into the adversarial brief only")
 
 
 def main(argv):
@@ -848,12 +859,13 @@ def main(argv):
                          "is disputed; with no new candidate, no Verifier runs")
     vf.add_argument("--standards", help="accepted and ignored: the Round's own option, so the Round's arguments repeat unchanged")
     vf.add_argument("--angle", help="accepted and ignored: the Round's own option, so the Round's arguments repeat unchanged")
+    vf.add_argument("--ordered", help="accepted and ignored: the Round's own option, so the Round's arguments repeat unchanged")
     vf.set_defaults(run=verify)
     dp = sub.add_parser("disputes", help="the Verifier-alone Round: a Verifier brief of the disputes, the meaning of Important and the Skip list")
     common(dp, base_help="the last Round's head")
     dp.add_argument("--round", type=int, choices=(2, 3), default=2, help="the Round number")
     dp.add_argument("--disputes", required=True, help="a file of the disputed Findings and their disputes")
-    for opt in ("--spec", "--standards", "--earlier", "--design", "--angle"):
+    for opt in ("--spec", "--standards", "--earlier", "--design", "--angle", "--ordered"):
         dp.add_argument(opt, help="accepted and ignored: the Round's own option, so the Round's arguments repeat unchanged")
     dp.set_defaults(run=disputes)
     args = p.parse_args(argv)
