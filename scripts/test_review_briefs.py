@@ -97,6 +97,7 @@ DRIFT = cut(FINDERS, "### Docs index drift")
 STANDARDS_BRIEF = quoted(cut(FINDERS, "## Standards Finder"), "Brief")
 SPEC_BRIEF = quoted(cut(FINDERS, "## Spec Finder"), "Brief")
 ADV_BRIEF = quoted(cut(FINDERS, "## Adversarial Finder"), "Brief")
+ORDERED_BRIEF = quoted(cut(FINDERS, "## Adversarial Finder"), "Ordered changes brief")
 SECURITY_BRIEF = quoted(cut(DEEP, "## Security Finder"), "Brief")
 EARLIER_LINE = re.search(r'^The standards, spec and later-Round Finders also get .*? with: "(.*)"$', FINDERS, re.M).group(1)
 IMPORTANT_DEFAULT = re.search(r"Without it, (\*\*Important\*\* means.*)$", SKILL, re.M).group(1)
@@ -442,6 +443,106 @@ class Conditionals(Base):
             self.assertNotIn("PLANTED", t.replace("PLANTED-SPEC", "").replace("PLANTED-STANDARD", "")
                              .replace("PLANTED-EARLIER", "").replace("PLANTED-DESIGN", ""))
         self.assertNotIn("Always check line", s.brief("finder-adversarial.md"))
+
+
+ORDERED_LIST = ("- PLANTED-ORDERED-ONE: the rounding step is removed\n"
+                "- PLANTED-ORDERED-TWO: the default currency changed from USD to EUR\n")
+
+
+class OrderedChanges(Base):
+    """The Ordered changes list goes into the adversarial brief only, and without it the brief is unchanged."""
+
+    def with_list(self, s, level, *extra):
+        path = s.write_at(s.root / "ordered.md", ORDERED_LIST)
+        return s.run(level, "--ordered", str(path), *extra)
+
+    def test_the_adversarial_brief_holds_each_line_and_the_sentence_at_standard_and_deep(self):
+        for level in ("standard", "deep"):
+            with self.subTest(level=level):
+                s = self.scratch()
+                self.ok(self.with_list(s, level))
+                t = s.brief("finder-adversarial.md")
+                self.assertIn(ORDERED_BRIEF, t)
+                for line in ORDERED_LIST.splitlines():
+                    self.assertIn(line, t)
+
+    def test_it_is_written_in_on_every_angle(self):
+        for angle in (ANGLES[0], ANGLES[1], ANGLES[-1]):
+            with self.subTest(angle=angle):
+                s = self.scratch()
+                self.ok(self.with_list(s, "standard", "--angle", angle))
+                t = s.brief("finder-adversarial.md")
+                self.assertIn(angle.lower(), t.lower())
+                self.assertIn(ORDERED_BRIEF, t)
+                self.assertIn("PLANTED-ORDERED-ONE", t)
+
+    def test_no_other_brief_holds_it(self):
+        s = self.scratch()
+        self.ok(self.with_list(s, "deep"))
+        for name in s.files():
+            if name != "finder-adversarial.md":
+                with self.subTest(file=name):
+                    t = s.brief(name)
+                    self.assertNotIn("PLANTED-ORDERED", t)
+                    self.assertNotIn(ORDERED_BRIEF, t)
+
+    def test_the_verifier_brief_does_not_hold_it(self):
+        s = self.scratch()
+        self.ok(self.with_list(s, "standard"))
+        rdir = s.out / "reports"
+        rdir.mkdir()
+        for name in ("standards", "spec", "adversarial"):
+            (rdir / (name + ".md")).write_text("Nothing found.\n")
+        path = s.root / "ordered.md"
+        r = subprocess.run([sys.executable, "-B", str(REVIEW_ROUNDS / SCRIPT_NAME), "verify", "--level", "standard",
+                            "--repo", str(s.repo), "--base", "main", "--out", str(s.out), "--spec", str(s.spec),
+                            "--earlier", str(s.earlier), "--ordered", str(path)], text=True, capture_output=True)
+        self.ok(r)
+        t = s.brief("verifier.md")
+        self.assertNotIn("PLANTED-ORDERED", t)
+        self.assertNotIn(ORDERED_BRIEF, t)
+
+    def test_without_a_list_the_adversarial_brief_is_the_one_main_writes(self):
+        s = self.scratch()
+        self.ok(s.run("standard"))
+        without = s.brief("finder-adversarial.md")
+        self.assertNotIn(ORDERED_BRIEF, without)
+        self.assertNotIn("Ordered changes", without)
+        empty = s.write_at(s.root / "empty.md", " \n")  # an empty file is no list
+        out2 = s.root / "out2"
+        self.ok(s.run("standard", "--ordered", str(empty), out=out2))
+        blank = (out2 / "finder-adversarial.md").read_text()
+        self.assertEqual(blank.replace(str(out2), str(s.out)), without)
+
+    def test_the_list_only_adds_the_ordered_section(self):
+        s = self.scratch()
+        self.ok(s.run("standard"))
+        without = s.brief("finder-adversarial.md")
+        self.ok(self.with_list(s, "standard"))
+        withl = s.brief("finder-adversarial.md")
+        added = "## Ordered changes\n\n" + ORDERED_BRIEF + "\n\n" + ORDERED_LIST.strip() + "\n\n"
+        self.assertEqual(withl.replace(added, "", 1), without)
+
+    def test_the_adversarial_brief_still_holds_no_spec_findings_design_standards_or_always_lines(self):
+        s = self.scratch()
+        self.ok(self.with_list(s, "deep"))
+        t = s.brief("finder-adversarial.md")
+        for gone in ("PLANTED-SPEC", "PLANTED-EARLIER", "PLANTED-DESIGN", "PLANTED-STANDARD", "PLANTED-PY",
+                     "PLANTED-ANY", SMELL, DRIFT, RECORD_TERMS, EARLIER_LINE, "Always check line"):
+            self.assertNotIn(gone, t)
+
+    def test_a_list_at_quick_or_on_a_later_round_is_accepted_and_ignored(self):
+        s = self.scratch()
+        self.ok(self.with_list(s, "quick"))
+        for name in s.files():
+            self.assertNotIn("PLANTED-ORDERED", s.brief(name))
+
+    def test_an_unreadable_list_is_a_usage_error(self):
+        s = self.scratch()
+        r = s.run("standard", "--ordered", str(s.root / "missing.md"))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("Ordered changes list", r.stderr)
+        self.assertEqual(s.files(), [])
 
 
 class Angles(Base):

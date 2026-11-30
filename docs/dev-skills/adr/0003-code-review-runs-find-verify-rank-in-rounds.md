@@ -27,6 +27,8 @@ Find, Verify, Rank, one comment. Sources (spec, standards, `REVIEW.md`, Boundary
 
 Adversarial Finders get no Always check lines; the standards Finder gets only the lines for the files the diff touches, and the smell baseline only when code changed. The review looks for risk, security, boundary crossings and whether the change carries tests for what it claims. A Finding quotes its line, and for code shows a run or failing test where it can; the Verifier keeps only what it confirmed. Every Finder and Verifier is a brand-new subagent each Round, given a brief, never the skill.
 
+*Amended 2026-11-30, Ticket #269 (absorbing #221):* the adversarial Finder gets the **Ordered changes list**, and still not the spec. Given no sense of what a change does on purpose, it reported each removal a Ticket ordered as an Important, and the Verifier dismissed them all. Intent helps a reviewer, but a whole spec anchors a small cheap-tier Finder on what the author says, and dropping framing text works better than telling the model to ignore it, so the Finder gets only a short list of what the spec orders removed or changed, in facts, and hunts for what each item breaks. The Round comment and the review record do not hold the list. See [#221](https://github.com/Luffytse/luffy-agentic-workflow/issues/221).
+
 ## The loop
 
 - **Round 1** reviews the whole pull request. Clean (no Important open after Verify) means ready to merge.
