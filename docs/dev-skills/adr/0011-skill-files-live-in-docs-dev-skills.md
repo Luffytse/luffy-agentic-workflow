@@ -32,3 +32,7 @@ A multi-context repo keeps a glossary and ADR folder per context beside its code
 - No skill keeps a fallback to an old path and `setup-dev-skills` has no migration step: before Milestone 1 rolls out, this repo is the only one that uses the skills, and it moved its own files with `git mv` in #552.
 - The release doc and the Boundary record are found at their fixed paths, not as "the one `CLAUDE.md` points to".
 - Until "Decide when retro's proposed review rules land in REVIEW.md" ([#548](https://github.com/Luffytse/luffy-dev-skills/issues/548)) is decided, `retro` files a judgement-call rule as a Retro issue, since it no longer has `CODING_STANDARDS.md` to write. Closed off 2026-11-14 (Spec #157, settling #2): a retro only files, for a repeated Bug class too; a rule reaches `REVIEW.md` after Retro planning hands the issue on.
+
+## Note (Ticket [#271](https://github.com/Luffytse/luffy-agentic-workflow/issues/271), 2026-11-30)
+
+A second file lives at the repo root by exception: the code standard page `CODE_STANDARD.md`, beside `REVIEW.md`, so a reader who does not use these skills finds it. Its check rules page stays at `docs/dev-skills/check-rules.md`. The dropped `CODING_STANDARDS.md` row above stands for the old Upstream file. See [ADR 0018](0018-each-repo-builds-its-own-code-standard-from-a-language-neutral-default.md).

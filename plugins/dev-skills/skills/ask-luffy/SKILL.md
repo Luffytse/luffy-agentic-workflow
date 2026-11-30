@@ -20,7 +20,7 @@ Before you say what one skill does or how, or that a step can be skipped, open t
 
 Every plan is a Milestone; a small Release is a Milestone with one Release.
 
-0. **Set up the repo** (person, with an agent): `setup-dev-skills` writes the docs the other skills read, the Boundary record and the release doc among them; `setup-project` writes the coordinator's instructions.
+0. **Set up the repo** (person, with an agent): `setup-dev-skills` writes the docs the other skills read, the Boundary record and the release doc among them; `setup-code-standard` builds the repo's code standard, its check rules and the starting lines of its `REVIEW.md`; `setup-project` writes the coordinator's instructions.
 1. **Plan the Milestone** (person, with a planning session): with `milestone`, the person sets the goal and names the features, and the session sorts them into a dependency graph.
 2. **Plan each feature** (person, with one session per feature): `grill-with-docs` (`grilling` with no repo) sharpens it; `to-spec` and `to-tickets` publish a Spec with its Tickets, or one lone Ticket. A foggy effort is charted first with `wayfinder`; a question that needs running code detours through `prototype`; `research` gathers sources. Once every feature is planned, the Milestone planning session writes the Milestone issue with the person.
 3. **Check the plugin** (coordinator, or a worker it starts): `milestone`'s Plugin version check reads that threads load main's plugin text.
@@ -50,7 +50,7 @@ Each arrow is a hand-off: the skill at its tail loads, starts or feeds the one a
 
 ```mermaid
 flowchart TD
-  setup["setup-dev-skills, setup-project"] --> ms["milestone: plan"]
+  setup["setup-dev-skills"] --> scs["setup-code-standard"] --> sp["setup-project"] --> ms["milestone: plan"]
   wf["wayfinder"] -->|its destination, a spec| spec
   ms -->|one session per feature| feat["grill-with-docs or grilling"]
   proto["prototype, research"] -.-> feat

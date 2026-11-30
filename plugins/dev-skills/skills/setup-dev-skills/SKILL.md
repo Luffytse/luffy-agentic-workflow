@@ -5,12 +5,11 @@ description: "Configure a GitHub repo for the dev-skills plugin: tracker, label,
 
 # Set up dev-skills
 
-Derived from Matt Pocock's setup skill; the seed files in this folder are mostly his text (MIT, see `LICENSE-mattpocock-skills` in the plugin folder). Scaffold the per-repo configuration the other skills read. Every file it writes lives in `docs/dev-skills/`, the one folder only the skills use, so it never mixes with the repo's own docs; only `REVIEW.md` and the `## Agent skills` block in `CLAUDE.md` or `AGENTS.md` go at the repo root, where reviewers and coding agents expect them:
+Derived from Matt Pocock's setup skill; the seed files in this folder are mostly his text (MIT, see `LICENSE-mattpocock-skills` in the plugin folder). Scaffold the per-repo configuration the other skills read. Every file it writes lives in `docs/dev-skills/`, the one folder only the skills use, so it never mixes with the repo's own docs; only the `## Agent skills` block in `CLAUDE.md` or `AGENTS.md` goes at the repo root, where coding agents expect it:
 
 - **Issue tracker**: GitHub Issues, in `docs/dev-skills/issue-tracker.md`, with the `gh api` routes for a session without GraphQL in `docs/dev-skills/issue-tracker-rest.md` beside it.
 - **Labels**: the 5 state roles and 2 category roles that `triage` uses, the `next-release` role, the repo's own labels, if it has any, each with a line saying when it applies (the **Repo labels** table, under the rule that section holds for `triage`, `to-spec`, `to-tickets` and `review-rounds`), the `wayfinder:*` labels and the `parked` label (the tracker doc's **Park** operation uses it), in `docs/dev-skills/triage-labels.md` and on the repo.
 - **Domain docs**: where the glossary (`docs/dev-skills/glossary.md`) and ADRs (`docs/dev-skills/adr/`) live and how skills read them, in `docs/dev-skills/domain.md`, plus the `docs/dev-skills/index.md` that lists the docs.
-- **Review rules**: a starter `REVIEW.md` at the repo root, where the repo's own review rules go.
 - **Releases**: the Release name form, the Release size, the changelog path, the release label prefix, the cut steps and the whole-Release check, that `release` reads, in `docs/dev-skills/release.md`, for a repo that cuts Releases, versioned or not.
 - **Boundaries**: which irreversible actions agents may take, which need the user's approval and the resource budget, with the check-in interval and the Milestone label form as defaults, in the Boundary record, `docs/dev-skills/boundaries.md`.
 - **GitHub settings**: checked and reported, never changed.
@@ -31,8 +30,8 @@ Read whatever exists; assume nothing:
 - `docs/dev-skills/`: do earlier output files exist? If so this is a re-run.
 - `docs/dev-skills/release.md`, and the files a Release would touch: a version file (such as `package.json`, `pyproject.toml`, `Cargo.toml` or a plugin manifest) and a `CHANGELOG.md`.
 - `docs/dev-skills/boundaries.md`: does the Boundary record exist, and which values has it filled in?
-- `REVIEW.md` at the repo root: does it exist, and which of its sections (Important, Skip, Always check) does it have? An existing one is left as it is (step 3).
-- `docs/dev-skills/index.md`: the docs index, if one exists, and the other docs it should list (`REVIEW.md`, `CONTRIBUTING.md` at the root, in `docs/` or in `.github/`, `docs/dev-skills/out-of-scope/`, README files).
+- `REVIEW.md` and `CODE_STANDARD.md` at the repo root: does each exist? This skill writes neither; it lists an existing one in the docs index and names it in the report, and `setup-code-standard` builds both (step 6).
+- `docs/dev-skills/index.md`: the docs index, if one exists, and the other docs it should list (`REVIEW.md`, `CODE_STANDARD.md`, `CONTRIBUTING.md` at the root, in `docs/` or in `.github/`, `docs/dev-skills/out-of-scope/`, README files).
 - The repo's labels (the **List labels** operation of the tracker doc, or of the seed `issue-tracker-github.md` where the repo has no tracker doc yet).
 - Monorepo signals: a `pnpm-workspace.yaml`, a `workspaces` field in `package.json`, or a populated `packages/*` with its own `src/`. Their absence means single-context, which is almost every repo.
 
@@ -106,9 +105,8 @@ Build every file from the seeds in this folder:
 - [domain.md](./domain.md) becomes `docs/dev-skills/domain.md`
 - [release.md](./release.md) becomes `docs/dev-skills/release.md`, only when Section D was **yes**
 - [boundaries.md](./boundaries.md) becomes `docs/dev-skills/boundaries.md`
-- [review.md](./review.md) becomes `REVIEW.md` at the repo root, but only when the repo has none, first run or re-run. An existing `REVIEW.md` (the user's own or an earlier run's) is never drafted over: nothing in it is removed or rewritten, and only a missing section of Important, Skip and Always check is offered, alone, as a diff; with all three present, report "no change".
 - the `## Agent skills` block (step 4)
-- `docs/dev-skills/index.md`, new or updated, listing every `docs/dev-skills/` file, `REVIEW.md` (with a "read when reviewing a change or adding an Always check line" line) and every other doc found while exploring, by loading `docs-index` and applying its contract
+- `docs/dev-skills/index.md`, new or updated, listing every `docs/dev-skills/` file, an existing `REVIEW.md` (with a "read when reviewing a change or adding an Always check line" line), an existing `CODE_STANDARD.md` ("read when writing or reviewing code") and every other doc found while exploring, by loading `docs-index` and applying its contract
 
 On a re-run, diff each draft against the file in the repo. Keep the values the earlier run filled in (the repo link, the label strings, the Repo labels rows and their lines, the PR flag, the release doc's values, including its Release name form, Release size, cut steps, any text about versions it holds, and whole-Release check, and the Boundary record's values) and change only what drifted from the seeds. Show the user the diff, or "no change" per file. A repo set up before the tracker doc was split shows the split as a diff: the tracker doc without its REST routes, and `docs/dev-skills/issue-tracker-rest.md` as a new file. A repo set up before the Boundary questions were cut keeps the record's values as they are. Let the user edit before anything is written.
 
@@ -174,4 +172,6 @@ Done when each row is "ok", a failure with its effect, or "not checked" with the
 
 ### 6. Done
 
-Tell the user the setup is complete, which files changed, which labels were created, and the settings report. Mention they can edit `docs/dev-skills/*.md` directly; re-run this skill to bring the files up to date after the plugin changes them, or to switch to other label names. Then, if the project's instructions do not yet cover this repo, offer `setup-project`, which drafts them for the coordinator.
+Tell the user the setup is complete, which files changed, which labels were created, whether `REVIEW.md` and `CODE_STANDARD.md` exist, and the settings report. Mention they can edit `docs/dev-skills/*.md` directly; re-run this skill to bring the files up to date after the plugin changes them, or to switch to other label names.
+
+Then offer `setup-code-standard`, which builds the repo's code standard, its check rules and the Skip list and Always check lines of its `REVIEW.md` in a walk-through with the user (a rerun when `CODE_STANDARD.md` exists). After it, or when the user declines it, if the project's instructions do not yet cover this repo, offer `setup-project`, which drafts them for the coordinator.

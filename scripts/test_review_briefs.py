@@ -332,12 +332,14 @@ class AlwaysCheck(Base):
         self.assertIn("PLANTED-ANY", t)
 
 
-def template_example():
-    """The example Always-check line of the shipped setup-dev-skills REVIEW.md template."""
-    text = (SKILLS / "setup-dev-skills/review.md").read_text()
-    lines = [l[2:] for l in text.split("## Always check", 1)[1].splitlines() if l.startswith("> - **")]
-    assert lines, "the shipped template has no example Always-check line"
-    return lines[0]
+TEMPLATE = SKILLS / "setup-code-standard/review.md"
+
+
+def template_always_lines():
+    """The Always-check lines of the shipped setup-code-standard REVIEW.md template, as (Bug class, line)."""
+    text = TEMPLATE.read_text()
+    lines = [l for l in text.split("## Always check", 1)[1].splitlines() if l.startswith("- **")]
+    return [(re.match(r"- \*\*(.+?)\*\*", l).group(1), l) for l in lines]
 
 
 def review_with(line):
@@ -347,34 +349,18 @@ def review_with(line):
 class AlwaysCheckForm(Base):
     """The one Always-check line form: `- **<Bug class>** (files: `glob`, `glob`; from ...): what to look for`."""
 
-    def test_the_shipped_templates_example_line_is_read_back_by_name_and_by_globs(self):
-        line = template_example()
-        name = re.match(r"- \*\*(.+?)\*\*", line).group(1)
-        globs = re.findall(r"`([^`]+)`", re.search(r"\(files: ([^)]*)\)", line).group(1))
-        self.assertTrue(globs, "the example line names no globs")
-        marker = "PLANTED-TEMPLATE"
-        line = line + " " + marker
-        s = self.scratch(review=review_with(line), change="docs")
-        self.ok(s.run("quick"))
-        shipped_matches_docs = any(fnmatch.fnmatch("docs/note.md", g) or fnmatch.fnmatch("src/app.py", g) for g in globs)
-        # the globs scope it: included exactly when a changed file matches
-        self.assertEqual(marker in s.brief("finder-standards.md"), shipped_matches_docs)
-        # a changed file that matches a glob brings it in (plant one)
-        probe = next(g for g in globs if "*" in g)
-        rel = probe.replace("**", "x").replace("*", "probe")
-        s2 = self.scratch(review=review_with(line))
-        s2.write(rel, "changed\n")
-        git(s2.repo, "add", "-A")
-        git(s2.repo, "commit", "-q", "-m", "match")
-        self.ok(s2.run("quick"))
-        self.assertIn(marker, s2.brief("finder-standards.md"))
-
-    def test_the_shipped_template_as_is_has_no_live_always_check_line(self):
-        s = self.scratch(review=(SKILLS / "setup-dev-skills/review.md").read_text())
-        r = s.run("quick")
-        self.ok(r)
-        self.assertNotIn("api client", s.brief("finder-standards.md"))
-        self.assertNotIn("file scope", r.stderr)
+    def test_the_shipped_templates_three_lines_apply_to_every_diff_with_no_warning(self):
+        lines = template_always_lines()
+        self.assertEqual(len(lines), 3, lines)
+        for change in ("code", "docs"):
+            with self.subTest(change=change):
+                s = self.scratch(review=TEMPLATE.read_text(), change=change)
+                r = s.run("quick")
+                self.ok(r)
+                brief = s.brief("finder-standards.md")
+                for name, line in lines:
+                    self.assertIn(line, brief, name)
+                self.assertNotIn("file scope", r.stderr)
 
     def test_only_the_part_before_the_first_semicolon_is_the_scope(self):
         for line, expect_in in (("- **x** (files: all; from `y`): PLANTED-SEMI check.", True),
@@ -1058,14 +1044,14 @@ class VerifierBrief(Base):
         self.assertIn("PLANTED-EARLIER", t)
         self.assertIn("verifier.md", r.stdout)
 
-    def test_the_shipped_templates_example_line_is_named_by_a_candidates_bug_class(self):
-        line = template_example()
-        name = re.match(r"- \*\*(.+?)\*\*", line).group(1)
-        s = self.scratch(review=review_with(line + " PLANTED-TEMPLATE"))
-        reports = self.all_clear()
-        reports["standards"] = finding("A thing", name)
-        self.ok(self.verify(s, reports))
-        self.assertIn("PLANTED-TEMPLATE", (s.out / "verifier.md").read_text())
+    def test_each_shipped_template_line_is_named_by_a_candidates_bug_class(self):
+        for name, line in template_always_lines():
+            with self.subTest(name=name):
+                s = self.scratch(review=TEMPLATE.read_text())
+                reports = self.all_clear()
+                reports["standards"] = finding("A thing", name.lower())
+                self.ok(self.verify(s, reports))
+                self.assertIn(line, (s.out / "verifier.md").read_text())
 
     def test_always_check_lines_only_for_the_bug_class_a_candidate_names(self):
         s = self.scratch()

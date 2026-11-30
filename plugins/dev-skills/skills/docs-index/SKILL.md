@@ -18,7 +18,7 @@ Keep each line to one sentence of "what" and one "Read when". The "Read when" is
 
 ## What is listed
 
-Listed: the glossary `docs/dev-skills/glossary.md` (the map, once split) and its Area pages in `docs/dev-skills/glossary/`, ADRs in `docs/dev-skills/adr/`, the setup files in `docs/dev-skills/`, notes in `docs/dev-skills/out-of-scope/`, `REVIEW.md` at the repo root, `CONTRIBUTING.md` wherever the repo keeps it, README files, and research notes that are merged.
+Listed: the glossary `docs/dev-skills/glossary.md` (the map, once split) and its Area pages in `docs/dev-skills/glossary/`, ADRs in `docs/dev-skills/adr/`, the setup files in `docs/dev-skills/`, notes in `docs/dev-skills/out-of-scope/`, `REVIEW.md` and `CODE_STANDARD.md` at the repo root, `CONTRIBUTING.md` wherever the repo keeps it, README files, and research notes that are merged.
 
 In a multi-context repo, per-context glossaries and per-context ADR folders also get lines in the one `docs/dev-skills/index.md`.
 
