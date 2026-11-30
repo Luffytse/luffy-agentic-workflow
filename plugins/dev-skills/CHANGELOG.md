@@ -2,6 +2,17 @@
 
 What each version of `dev-skills` brought, newest first. Each Release adds one entry here covering everything since the last Release: its goal, the version it delivered (older entries list the versions delivered one per skill pull request), the issues it shipped, and what a project using the plugin must do when something breaks. Entries up to 0.25.0 are one per version, when only a Release bumped it.
 
+## Milestone 5 · Release 2 (2026-11-30)
+
+`worker-control`'s Harness references state four cloud facts that Milestone 5's Retros found: the coordinator's real tools, no remote branch delete, no review request from a pull request's own author, and subagents that decline to write a `.md` report file.
+
+Versions: 4.1.1. Commits: add1633..8606df4.
+
+- `worker-control`: the project-threads reference states the coordinator's real tools (a shell, `send_later`, `get_session`, `archive_session` and the session tools) and that it has no GitHub access; the stop method lets the coordinator archive a hung thread itself, with the stop thread as the fallback (#250)
+- `worker-control`: a cloud thread cannot delete a remote branch, and what it does instead (#262)
+- `worker-control`: a subagent may decline to write a `.md` report file a brief names; the caller saves its final message (#267)
+- `worker-control`: a cloud thread cannot request a review from the pull request's author, and sets the assignee through the issue-update call (#281)
+
 ## Milestone 5 · Release 1 (2026-11-30)
 
 Milestone 5 lands whole: the adversarial Finder gets the Ordered changes list, `setup-code-standard` ships with its walk-through and the review reads `CODE_STANDARD.md`, this repo builds its own code standard with it, and the four waiting bugs are fixed.
