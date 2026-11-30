@@ -509,10 +509,10 @@ class OrderedChanges(Base):
         self.assertNotIn(ORDERED_BRIEF, without)
         self.assertNotIn("Ordered changes", without)
         empty = s.write_at(s.root / "empty.md", " \n")  # an empty file is no list
-        s2 = self.scratch()
-        self.ok(s2.run("standard", "--ordered", str(empty)))
-        self.assertEqual(s2.brief("finder-adversarial.md").replace(str(s2.out), "OUT").replace(str(s2.repo), "REPO"),
-                         without.replace(str(s.out), "OUT").replace(str(s.repo), "REPO"))
+        out2 = s.root / "out2"
+        self.ok(s.run("standard", "--ordered", str(empty), out=out2))
+        blank = (out2 / "finder-adversarial.md").read_text()
+        self.assertEqual(blank.replace(str(out2), str(s.out)), without)
 
     def test_the_list_only_adds_the_ordered_section(self):
         s = self.scratch()
