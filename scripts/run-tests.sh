@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs every test under scripts/ and exits non-zero if any fails. It is what CI runs once the
-# workflow step that calls it is in place (that line is committed by hand).
+# Runs every test under scripts/ and exits non-zero if any fails. It is what CI runs (the
+# `Run every deterministic test` step of the plugin-checks workflow).
 # A new test joins by its file name alone: no list to edit. A test is a regular file named test*
 # anywhere under scripts/ (the tests of this repo's tooling and of the scripts the plugin ships), except in a
 # __pycache__ folder (compiled files Python leaves, not tests); nothing outside scripts/ is run. A .sh test runs with
