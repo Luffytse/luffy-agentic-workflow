@@ -9,6 +9,10 @@ The default meaning of Important in `agentic-review` applies, with one sentence 
 - **wording edge case that needs a new clause**: in skill or doc text, an edge case whose fix adds a clause is a Nit (skip) unless an agent following the text literally would produce a wrong result. When the Ticket asks for a minimal change, weigh the clause's length against that.
 - **summary shorter than the rule it summarises**: a glossary entry, index line or README line that gives less detail than the rule's owner text but states nothing different is not a contradiction; one that omits a condition and so gives a different result is.
 - **rare compound-failure path**: a path that needs two or more unlikely failures at once, and whose fix needs a new clause, is a Nit.
+- Anything the repo's check command enforces.
+- A naming, structure or style preference that no line of the code standard states.
+- A request to add a comment to a script.
+- A risk that needs a future change to matter.
 
 ## Always check
 
@@ -21,6 +25,9 @@ Each line names where it came from and the files it applies to, in the form `(fi
 - **plugin text names nothing only this repo has** (files: `plugins/dev-skills/*`; from #179): no path, file, ADR, issue, person, project or merge rule that exists only here, because every project that loads the plugin reads it. `repo-free-skill-text` in `scripts/check-plugin.sh` catches this repo's own names; this line covers the rest.
 - **a command that decides a step was run on a real example** (files: `plugins/*`, `docs/*`, `scripts/*`, `CLAUDE.md`; from #307): a `gh`, `git` or `jq` command or regex whose output decides a step (shipped, merged, found) has its output shown on a real example of each outcome from this repo's history (the Finder or Verifier runs it if the pull request does not), because it can parse and still read an often-empty field or match inside another word.
 - **reference change shows its Environment check rows** (files: `plugins/dev-skills/skills/worker-control/*`; from #164): a pull request that changes a `worker-control` reference shows in its body the Environment check rows its change touches, run before the merge in the environment that reference describes, and names any row it could not run.
+- **A description left stale** (files: `scripts/*`, `plugins/dev-skills/skills/*/*.py`, `plugins/dev-skills/skills/*/*.sh`, `plugins/dev-skills/skills/*/scripts/*`; from the default review lines): a changed behaviour whose doc, README or `EXTERNAL:` comment still says the old thing.
+- **A test that cannot fail** (files: `scripts/*`; from the default review lines): a test that still passes when the behaviour in its name is broken. The reviewer shows it by breaking the behaviour and running the test.
+- **A change that loosens a check** (files: all; from the default review lines): an edit to a check's settings, a count file going up, or a new silencing directive, unless the Ticket asks for it.
 
 ## Review levels
 
