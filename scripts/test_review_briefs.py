@@ -332,12 +332,14 @@ class AlwaysCheck(Base):
         self.assertIn("PLANTED-ANY", t)
 
 
-def template_example():
-    """The example Always-check line of the shipped setup-dev-skills REVIEW.md template."""
-    text = (SKILLS / "setup-dev-skills/review.md").read_text()
-    lines = [l[2:] for l in text.split("## Always check", 1)[1].splitlines() if l.startswith("> - **")]
-    assert lines, "the shipped template has no example Always-check line"
-    return lines[0]
+TEMPLATE = SKILLS / "setup-code-standard/review.md"
+
+
+def template_always_lines():
+    """The Always-check lines of the shipped setup-code-standard REVIEW.md template, as (Bug class, line)."""
+    text = TEMPLATE.read_text()
+    lines = [l for l in text.split("## Always check", 1)[1].splitlines() if l.startswith("- **")]
+    return [(re.match(r"- \*\*(.+?)\*\*", l).group(1), l) for l in lines]
 
 
 def review_with(line):
@@ -347,34 +349,18 @@ def review_with(line):
 class AlwaysCheckForm(Base):
     """The one Always-check line form: `- **<Bug class>** (files: `glob`, `glob`; from ...): what to look for`."""
 
-    def test_the_shipped_templates_example_line_is_read_back_by_name_and_by_globs(self):
-        line = template_example()
-        name = re.match(r"- \*\*(.+?)\*\*", line).group(1)
-        globs = re.findall(r"`([^`]+)`", re.search(r"\(files: ([^)]*)\)", line).group(1))
-        self.assertTrue(globs, "the example line names no globs")
-        marker = "PLANTED-TEMPLATE"
-        line = line + " " + marker
-        s = self.scratch(review=review_with(line), change="docs")
-        self.ok(s.run("quick"))
-        shipped_matches_docs = any(fnmatch.fnmatch("docs/note.md", g) or fnmatch.fnmatch("src/app.py", g) for g in globs)
-        # the globs scope it: included exactly when a changed file matches
-        self.assertEqual(marker in s.brief("finder-standards.md"), shipped_matches_docs)
-        # a changed file that matches a glob brings it in (plant one)
-        probe = next(g for g in globs if "*" in g)
-        rel = probe.replace("**", "x").replace("*", "probe")
-        s2 = self.scratch(review=review_with(line))
-        s2.write(rel, "changed\n")
-        git(s2.repo, "add", "-A")
-        git(s2.repo, "commit", "-q", "-m", "match")
-        self.ok(s2.run("quick"))
-        self.assertIn(marker, s2.brief("finder-standards.md"))
-
-    def test_the_shipped_template_as_is_has_no_live_always_check_line(self):
-        s = self.scratch(review=(SKILLS / "setup-dev-skills/review.md").read_text())
-        r = s.run("quick")
-        self.ok(r)
-        self.assertNotIn("api client", s.brief("finder-standards.md"))
-        self.assertNotIn("file scope", r.stderr)
+    def test_the_shipped_templates_three_lines_apply_to_every_diff_with_no_warning(self):
+        lines = template_always_lines()
+        self.assertEqual(len(lines), 3, lines)
+        for change in ("code", "docs"):
+            with self.subTest(change=change):
+                s = self.scratch(review=TEMPLATE.read_text(), change=change)
+                r = s.run("quick")
+                self.ok(r)
+                brief = s.brief("finder-standards.md")
+                for name, line in lines:
+                    self.assertIn(line, brief, name)
+                self.assertNotIn("file scope", r.stderr)
 
     def test_only_the_part_before_the_first_semicolon_is_the_scope(self):
         for line, expect_in in (("- **x** (files: all; from `y`): PLANTED-SEMI check.", True),
@@ -1058,14 +1044,14 @@ class VerifierBrief(Base):
         self.assertIn("PLANTED-EARLIER", t)
         self.assertIn("verifier.md", r.stdout)
 
-    def test_the_shipped_templates_example_line_is_named_by_a_candidates_bug_class(self):
-        line = template_example()
-        name = re.match(r"- \*\*(.+?)\*\*", line).group(1)
-        s = self.scratch(review=review_with(line + " PLANTED-TEMPLATE"))
-        reports = self.all_clear()
-        reports["standards"] = finding("A thing", name)
-        self.ok(self.verify(s, reports))
-        self.assertIn("PLANTED-TEMPLATE", (s.out / "verifier.md").read_text())
+    def test_each_shipped_template_line_is_named_by_a_candidates_bug_class(self):
+        for name, line in template_always_lines():
+            with self.subTest(name=name):
+                s = self.scratch(review=TEMPLATE.read_text())
+                reports = self.all_clear()
+                reports["standards"] = finding("A thing", name.lower())
+                self.ok(self.verify(s, reports))
+                self.assertIn(line, (s.out / "verifier.md").read_text())
 
     def test_always_check_lines_only_for_the_bug_class_a_candidate_names(self):
         s = self.scratch()
@@ -1628,6 +1614,102 @@ class FixedPoint(Base):
         r = run_cmd(s, "verify", "--for", "fixed", "--level", "quick", "--base", "main", "--reports", rdir, "--spec", s.spec)
         self.ok(r)
         self.assertRegex((s.out / "verifier.md").read_text(), r"(?i)fixed point")
+
+
+class CodeStandardPage(Base):
+    """CODE_STANDARD.md at the repo root is a standards file and replaces the smell baseline; with none, nothing changes."""
+    PAGE = "PLANTED-CODE-STANDARD: one name per concept.\n"
+
+    def with_page(self, s, listed=False):
+        s.write("CODE_STANDARD.md", self.PAGE)
+        if listed:
+            s.write_at(s.standards, "CLAUDE.md\nCODE_STANDARD.md\n")
+
+    def kinds(self, s):
+        """Run each brief kind that carries the standards work; yield (label, brief text) after each run."""
+        git(s.repo, "switch", "-q", "-c", "ticket-1")
+        s.write("src/ticket.py", "x = 1\n")
+        git(s.repo, "add", "-A")
+        git(s.repo, "commit", "-q", "-m", "ticket work")
+        last = git(s.repo, "rev-parse", "HEAD~1").strip()
+        std = ["--spec", s.spec, "--standards", s.standards]
+        for label, name, args in (
+                ("round1", "finder-standards.md", ("round1", "--level", "quick", "--base", "main", *std)),
+                ("ticket", "finder-ticket.md", ("ticket", "--base", "feature", "--head", "ticket-1", *std)),
+                ("later", "finder-later.md", ("later", "--level", "standard", "--base", last, "--round", 2, *std)),
+                ("fixed", "finder-standards.md", ("fixed", "--level", "quick", "--base", "main", *std))):
+            self.ok(run_cmd(s, *args))
+            yield label, s.brief(name)
+
+    def test_the_page_is_a_standards_file_and_the_smell_baseline_is_left_out_in_every_kind(self):
+        s = self.scratch()
+        self.with_page(s)
+        for label, t in self.kinds(s):
+            with self.subTest(kind=label):
+                self.assertEqual(t.count("PLANTED-CODE-STANDARD"), 1)
+                files = t.split("## Standards files", 1)[1].split("## Always check lines", 1)[0]
+                self.assertIn("PLANTED-CODE-STANDARD", files)
+                self.assertNotIn(SMELL, t)
+                self.assertNotIn("Fowler", t)
+
+    def test_the_baseline_smell_item_is_dropped_from_the_brief_where_the_page_exists(self):
+        items = lambda text: dict(re.findall(r"\(([a-d])\) ([^;]*?)(?:;|\.(?: |$))", text))
+        s = self.scratch()
+        self.with_page(s)
+        self.ok(s.run("quick"))
+        self.assertNotIn(items(STANDARDS_BRIEF)["b"], s.brief("finder-standards.md"))
+
+    def test_the_page_is_there_for_a_diff_that_changes_no_code_too(self):
+        s = self.scratch(change="docs")
+        self.with_page(s)
+        self.ok(s.run("quick"))
+        self.assertEqual(s.brief("finder-standards.md").count("PLANTED-CODE-STANDARD"), 1)
+
+    def test_the_page_appears_once_when_the_threads_list_also_names_it(self):
+        s = self.scratch()
+        self.with_page(s, listed=True)
+        for label, t in self.kinds(s):
+            with self.subTest(kind=label):
+                self.assertEqual(t.count("PLANTED-CODE-STANDARD"), 1)
+
+    def test_a_list_naming_the_page_with_a_leading_dot_slash_still_shows_it_once(self):
+        s = self.scratch()
+        self.with_page(s)
+        s.write_at(s.standards, "CLAUDE.md\n./CODE_STANDARD.md\n")
+        self.ok(s.run("quick"))
+        self.assertEqual(s.brief("finder-standards.md").count("PLANTED-CODE-STANDARD"), 1)
+
+    def test_without_the_page_each_brief_keeps_the_baseline_and_the_listed_files(self):
+        s = self.scratch()
+        for label, t in self.kinds(s):
+            with self.subTest(kind=label):
+                self.assertIn(SMELL, t)
+                self.assertIn("PLANTED-STANDARD", t)
+                self.assertNotIn("`CODE_STANDARD.md`:", t)
+
+    def test_the_page_changes_the_standards_brief_only_by_the_page_in_and_the_baseline_out(self):
+        s = self.scratch()
+        self.ok(s.run("quick"))
+        before = s.brief("finder-standards.md")
+        self.with_page(s)
+        self.ok(s.run("quick"))
+        after = s.brief("finder-standards.md")
+        entry = "`CODE_STANDARD.md`:\n\n```\n%s```" % self.PAGE
+        self.assertIn(entry, after)
+        self.assertEqual(after.replace("\n\n" + entry, "").replace(
+            "(b) any baseline smell, named, with the hunk quoted; ", ""), before.replace("\n\n" + SMELL, "").replace(
+            "(b) any baseline smell, named, with the hunk quoted; ", ""))
+
+    def test_the_adversarial_and_security_briefs_do_not_change_with_the_page(self):
+        s = self.scratch()
+        self.ok(s.run("deep"))
+        before = {n: s.brief(n) for n in ("finder-adversarial.md", "finder-security.md", "finder-spec.md")}
+        self.with_page(s)
+        self.ok(s.run("deep"))
+        for name, text in before.items():
+            with self.subTest(file=name):
+                self.assertEqual(s.brief(name), text)
+                self.assertNotIn("PLANTED-CODE-STANDARD", s.brief(name))
 
 
 class Cli(Base):

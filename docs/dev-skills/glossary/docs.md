@@ -5,7 +5,7 @@ Where the skills keep their files in a repo and how an agent finds them. Each en
 ## Language
 
 **Skill docs folder**:
-The one folder in a repo that only the skills use, `docs/dev-skills/`, holding every file they require at a fixed path: the Docs index, the setup files, the glossary and its Area pages, ADRs and out-of-scope notes. Files that coding agents, other tools or people expect elsewhere stay outside it, such as `CLAUDE.md`, `AGENTS.md`, `REVIEW.md` and the changelog (ADR 0011).
+The one folder in a repo that only the skills use, `docs/dev-skills/`, holding every file they require at a fixed path: the Docs index, the setup files, the glossary and its Area pages, ADRs and out-of-scope notes. Files that coding agents, other tools or people expect elsewhere stay outside it, such as `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`, `CODE_STANDARD.md` and the changelog (ADRs 0011 and 0018).
 _Avoid_: skills folder (the plugin's own `skills/`), agents folder
 
 **Docs index**:

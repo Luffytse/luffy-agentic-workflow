@@ -90,8 +90,9 @@ adversarial brief is then the one written without --ordered. It is read only whe
 fixed at standard and deep) and ignored by every other kind and level.
 Round values come from git: the diff command, commit list and head. From the repo it reads, when present, REVIEW.md
 (the meaning of Important, the Skip list, the Always check lines, each `- **<Bug class>** (files: `glob`; from ...): ...`, `(files: all)` for every diff),
-docs/dev-skills/boundaries.md (the Boundary record) and docs/dev-skills/index.md (the docs index); each absent one
-falls back to the skill's default.
+docs/dev-skills/boundaries.md (the Boundary record), docs/dev-skills/index.md (the docs index) and CODE_STANDARD.md
+at the repo root; each absent one falls back to the skill's default. CODE_STANDARD.md is added to the standards brief once,
+listed in --standards or not, and the smell baseline is left out where it exists.
 
 Every brief sentence is cut out of the skill's brief files (FINDERS.md, DEEP.md, SKILL.md here; the review-record and
 docs-index skills beside this one) when the script runs; none is copied into it. A section it cannot find stops it
@@ -113,9 +114,11 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SKILLS = HERE.parent
 
-# Kinds of changed file that are not code: the smell baseline applies only when a changed file is none of these.
+# Kinds of changed file that are not code: the smell baseline applies only when a changed file is none of these
+# and the repo has no code standard page.
 NOT_CODE = {".md", ".markdown", ".txt", ".rst", ".adoc", ".csv", ".json", ".yaml", ".yml", ".toml", ".ini", ".lock",
             ".svg", ".png", ".jpg", ".jpeg", ".gif", ".pdf"}
+CODE_STANDARD = "CODE_STANDARD.md"  # at the repo root: read as a standards file, and the smell baseline is left out
 LEVELS = ("quick", "standard", "deep")
 # Who runs at Round 1, by level: the table in SKILL.md.
 ROLES = {
@@ -487,6 +490,10 @@ def build_round1(rules, a):
             rel = rel.strip()
             if rel:
                 standards.append((rel, read_text_file(repo / rel, "standards file")))
+    page = repo / CODE_STANDARD  # the repo's code standard page: a standards file, once, and no smell baseline
+    has_page = page.is_file()
+    if has_page and not any((repo / rel).resolve() == page.resolve() for rel, _t in standards):
+        standards.append((CODE_STANDARD, read_text_file(page, "code standard page")))
     angle = angle_text(rules, a.angle)  # validated at every level, written in only where an adversarial Finder runs
     ordered = read_text_file(a.ordered, "Ordered changes list") if getattr(a, "ordered", None) else None
     ordered = ordered.strip() if ordered and ordered.strip() else None  # a blank file is no list
@@ -522,14 +529,14 @@ def build_round1(rules, a):
         report_file = "## Report file\n\n" + rules.report_file.replace("<report path>", str(path))
         return "\n\n".join(["# %s" % title, text, round_part, *parts, common, report_file]) + "\n"
 
-    keep = {"a"} | ({"b"} if has_code else set()) | ({"c"} if lines else set()) | ({"d"} if has_index else set())
+    keep = {"a"} | ({"b"} if has_code and not has_page else set()) | ({"c"} if lines else set()) | ({"d"} if has_index else set())
     std_parts = [
         "## Standards files\n\n" + ("\n\n".join("`%s`:\n\n%s" % (r, fence(t)) for r, t in standards)
                                     if standards else "None."),
         "## Always check lines for the files this diff touches\n\n" + ("\n".join(lines) if lines else "None.")
         + ("\n\n" + rules.record_terms if lines else ""),
     ]
-    if has_code:
+    if has_code and not has_page:
         std_parts.append(rules.smell)
     if has_index:
         std_parts.append(rules.drift + "\n\n## Docs index contract\n\n" + rules.index_contract)
