@@ -2,6 +2,26 @@
 
 What each version of `dev-skills` brought, newest first. Each Release adds one entry here covering everything since the last Release: its goal, the version it delivered (older entries list the versions delivered one per skill pull request), the issues it shipped, and what a project using the plugin must do when something breaks. Entries up to 0.25.0 are one per version, when only a Release bumped it.
 
+## Milestone 5 · Release 1 (2026-11-30)
+
+Milestone 5 lands whole: the adversarial Finder gets the Ordered changes list, `setup-code-standard` ships with its walk-through and the review reads `CODE_STANDARD.md`, this repo builds its own code standard with it, and the four waiting bugs are fixed.
+
+Versions: 4.1.0. Commits: 5749afe..add1633.
+
+- The adversarial Finder gets the Ordered changes list: a short list of what the spec orders removed or changed, and still not the spec (#269, absorbing #221)
+- Spec: the code standard setup skill (#270, absorbing #268), with its Tickets: the `setup-code-standard` skill and its walk-through, which builds a repo's `CODE_STANDARD.md`, check rules and starting review lines from a language-neutral default, while `setup-dev-skills` no longer writes `REVIEW.md` and offers it instead (#271); the review reads `CODE_STANDARD.md` in place of the smell baseline where a repo has one (#272)
+- This repo builds its own code standard with `setup-code-standard` (#273)
+- `team-lead`: the ended-worker step waits while a pause is in effect (#224)
+- `worker-control`: a decision-card tap does not start a device session, and a device session does not see the thread's approval (#90)
+- `worker-control`: a stopped subagent's notification does not confirm the stop (#247)
+- A stale repository description: CI already runs the checker and the script tests (#199)
+
+Also merged: plugin checks run on GitHub-hosted runners (#248).
+
+### What to do
+
+- Optional: run `setup-code-standard` to build your repo's `CODE_STANDARD.md`, check rules and review lines (#271). A repo without the page is reviewed as before, against the smell baseline (#272), and a `REVIEW.md` written earlier keeps working.
+
 ## Milestone 4 · Release 3 (2026-11-14)
 
 The rest of Milestone 4 lands: `grilling`, `pr`, `tdd`, `diagnosing-bugs`, the design skills and `writing-for-agents` back near the inherited text, no versioning policy text in the plugin, the review skills tuned, `setup-dev-skills` and `setup-project` trimmed, and `ask-luffy` in place of `ask-matt`, so every planned feature is merged.
