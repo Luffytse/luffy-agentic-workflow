@@ -52,3 +52,7 @@ The agreed boundary: nothing needs the user's approval, no budget, one-hour chec
 ### Releases
 
 `dev-skills`' canonical version source is `plugins/dev-skills/.claude-plugin/plugin.json`; no pull request changes the version and the Release's changelog pull request raises it once, by the biggest size among its changes, merged by the Release thread; a Release is named, not numbered, with the label `release-m<milestone>-r<n>`, and its changelog entry records its start and end commits and the version it delivered (or that the version stayed). See `docs/dev-skills/release.md`.
+
+## Code standard
+
+@CODE_STANDARD.md
