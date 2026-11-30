@@ -38,7 +38,7 @@ A thread hands any of these over once, as the build and merge skills say; none i
 
 Both are runtime-reported (no doc page lists them). A thread that has the person's approval on a decision card, or relayed by another Claude, finds them at run time:
 
-- **A card tap does not start a device session.** Starting one (`start_remote_control`) and listing devices refuse a message the person did not write ("must point at a message a person wrote"): a decision-card tap and a message relayed by the coordinator both fail. A message the person typed in the thread starts it. When the next step starts a device session, ask for a short typed message as the action (or word the card's question so that a typed answer is what the person gives), and do the work that does not need the device meanwhile.
+- **A card tap does not start a device session.** Starting one (`start_remote_control`) refuses a message the person did not write ("must point at a message a person wrote"): a decision-card tap and a message relayed by the coordinator both fail. A message the person typed in the thread starts it. When the next step starts a device session, ask for a short typed message as the action (or word the card's question so that a typed answer is what the person gives), and do the work that does not need the device meanwhile.
 - **A device session's permission check does not see the thread's approval.** It judges each command alone, so a destructive command the person approved on a card or through a relay can still be refused. Give the person the exact commands to run themselves instead of routing the step through the device session.
 
 ## The coordinator's instructions
